@@ -24,6 +24,18 @@ public class Actions {
     }
 
     static boolean handle(MainActivity a, String c) {
+        if (c.startsWith("search youtube for ") || c.startsWith("youtube ")) {
+            String q = c.replaceFirst("^(search youtube for|youtube) ", "");
+            a.open(new Intent(Intent.ACTION_VIEW, Uri.parse(
+                    "https://www.youtube.com/results?search_query=" + Uri.encode(q))), "YouTube");
+            return true;
+        }
+        if (c.startsWith("text ")) {
+            String[] part = c.substring(5).split(" ", 2);
+            if (part.length < 2) a.say("Say text, a name, then the message");
+            else sms(a, part[0], part[1]);
+            return true;
+        }
         if (c.startsWith("call ") && !c.matches(".*[0-9]{3}.*")) {
             call(a, c.substring(5).replace("my ", "").trim());
             return true;
@@ -38,9 +50,21 @@ public class Actions {
     }
 
     static void call(MainActivity a, String who) {
+        String number = number(a, who);
+        if (number != null) a.open(new Intent(Intent.ACTION_DIAL,
+                Uri.parse("tel:" + Uri.encode(number))), "dialer");
+    }
+
+    static void sms(MainActivity a, String who, String text) {
+        String number = number(a, who);
+        if (number != null) a.open(new Intent(Intent.ACTION_SENDTO,
+                Uri.parse("smsto:" + Uri.encode(number))).putExtra("sms_body", text), "messages");
+    }
+
+    static String number(MainActivity a, String who) {
         if (a.checkSelfPermission(Manifest.permission.READ_CONTACTS) != 0) {
             a.say("Please allow contacts");
-            return;
+            return null;
         }
         String name = alias(CONTACTS, who);
         if (name.isEmpty()) name = who;
@@ -54,8 +78,7 @@ public class Actions {
             }
         }
         if (number == null) a.say("I cannot find " + who);
-        else a.open(new Intent(Intent.ACTION_DIAL,
-                Uri.parse("tel:" + Uri.encode(number))), "dialer");
+        return number;
     }
 
     static void telegram(MainActivity a, String who, String text) {

@@ -34,6 +34,7 @@ public class MainActivity extends Activity implements RecognitionListener {
             awakeUntil = SystemClock.elapsedRealtime() + 10000;
             view.setText("Listening...");
         });
+        view.setOnLongClickListener(v -> { Brain.askKey(this); return true; });
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         rec = SpeechRecognizer.createSpeechRecognizer(this);
         rec.setRecognitionListener(this);
@@ -121,7 +122,7 @@ public class MainActivity extends Activity implements RecognitionListener {
             open(new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA), "camera");
         else if (digits.length() >= 3)
             open(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + digits)), "dialer");
-        else say("I do not know that command yet");
+        else Brain.ask(this, c);
         later();
     }
 
