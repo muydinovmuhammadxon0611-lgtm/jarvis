@@ -106,7 +106,9 @@ public class MainActivity extends Activity implements RecognitionListener {
         if (c.isEmpty()) { awakeUntil = now + 10000; say("Yes, boss"); return; }
         awakeUntil = 0;
         String digits = c.replaceAll("[^0-9+]", "");
-        if (c.contains("hello")) say("Hello, boss. How can I help?");
+                Intent found = c.startsWith("open ") ? Apps.find(this, c.substring(5)) : null;
+        if (found != null) open(found, c.substring(5));
+        else if (c.contains("hello")) say("Hello, boss. How can I help?");
         else if (c.contains("time")) say("It is " +
                 new SimpleDateFormat("h:mm a", Locale.US).format(new Date()));
         else if (c.contains("flashlight") || c.contains("torch")) torch(!c.contains("off"));
