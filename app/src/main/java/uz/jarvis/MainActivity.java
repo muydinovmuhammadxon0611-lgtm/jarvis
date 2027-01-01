@@ -28,12 +28,17 @@ public class MainActivity extends Activity implements RecognitionListener {
         view = new TextView(this);
         view.setTextSize(26);
         view.setGravity(Gravity.CENTER);
-        view.setText("\"Jarvis\" deb chaqiring");
+        view.setText("Say \"Jarvis\"");
         setContentView(view);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         rec = SpeechRecognizer.createSpeechRecognizer(this);
         rec.setRecognitionListener(this);
-        tts = new TextToSpeech(this, s -> {});
+        tts = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS) {
+                tts.setLanguage(Locale.US);
+                say("Jarvis is ready");
+            } else view.setText("Voice engine not found");
+        });
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
             public void onStart(String id) {}
             public void onDone(String id) { done(); }
@@ -54,7 +59,7 @@ public class MainActivity extends Activity implements RecognitionListener {
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "uz-UZ");
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US");
         rec.startListening(i);
     }
 
@@ -62,56 +67,62 @@ public class MainActivity extends Activity implements RecognitionListener {
         view.setText(text);
         speaking = true;
         rec.cancel();
-        if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "j") != TextToSpeech.SUCCESS) done();
+        if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "j") != TextToSpeech.SUCCESS) {
+            view.setText(text + "\n(no voice)");
+            done();
+        }
     }
 
     void torch(boolean on) {
         try {
             CameraManager c = getSystemService(CameraManager.class);
             c.setTorchMode(c.getCameraIdList()[0], on);
-            say(on ? "Fonar yondi" : "Fonar o'chdi");
-        } catch (Exception e) { say("Fonar ishlamadi"); }
+            say(on ? "Flashlight on" : "Flashlight off");
+        } catch (Exception e) { say("Flashlight failed"); }
     }
 
-    void open(Intent i) {
+    void open(Intent i, String name) {
         try {
             if (i == null) throw new Exception();
+            say("Opening " + name);
             startActivity(i);
-        } catch (Exception e) { say("Bu ilova ochilmadi"); }
+        } catch (Exception e) { say("I cannot open " + name); }
     }
 
-    void app(String pkg) { open(getPackageManager().getLaunchIntentForPackage(pkg)); }
+    void app(String pkg, String name) {
+        open(getPackageManager().getLaunchIntentForPackage(pkg), name);
+    }
 
     void run(String s) {
         long now = SystemClock.elapsedRealtime();
-        boolean called = s.contains("arvis") || s.contains("арвис");
+        boolean called = s.contains("jarvis");
         if (!called && now > awakeUntil) { later(); return; }
-        String c = s.replaceAll("\\S*(arvis|арвис)\\S*", "").trim();
-        if (c.isEmpty()) { awakeUntil = now + 10000; say("Eshitaman"); return; }
+        String c = s.replace("jarvis", "").trim();
+        if (c.isEmpty()) { awakeUntil = now + 10000; say("Yes, boss"); return; }
         awakeUntil = 0;
         String digits = c.replaceAll("[^0-9+]", "");
-        if (c.contains("salom")) say("Salom! Nima xizmat?");
-        else if (c.contains("soat")) say("Soat " +
-                new SimpleDateFormat("HH:mm", Locale.US).format(new Date()));
-        else if (c.contains("fonar")) torch(!c.contains("o'chir"));
-        else if (c.contains("youtube")) app("com.google.android.youtube");
-        else if (c.contains("telegram")) app("org.telegram.messenger");
-        else if (c.contains("chrome")) app("com.android.chrome");
-        else if (c.contains("kamera"))
-            open(new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA));
+        if (c.contains("hello")) say("Hello, boss. How can I help?");
+        else if (c.contains("time")) say("It is " +
+                new SimpleDateFormat("h:mm a", Locale.US).format(new Date()));
+        else if (c.contains("flashlight") || c.contains("torch")) torch(!c.contains("off"));
+        else if (c.contains("youtube")) app("com.google.android.youtube", "YouTube");
+        else if (c.contains("telegram")) app("org.telegram.messenger", "Telegram");
+        else if (c.contains("chrome")) app("com.android.chrome", "Chrome");
+        else if (c.contains("camera"))
+            open(new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA), "camera");
         else if (digits.length() >= 3)
-            open(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + digits)));
-        else say("Bu buyruqni hali bilmayman");
+            open(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + digits)), "dialer");
+        else say("I do not know that command yet");
         later();
     }
 
     public void onResults(Bundle b) {
         ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
         if (r == null || r.isEmpty()) { later(); return; }
-        run(r.get(0).toLowerCase().replaceAll("[‘’ʻʼ`]", "'"));
+        run(r.get(0).toLowerCase(Locale.US));
     }
     public void onError(int e) {
-        if (e != 6 && e != 7) view.setText("Mikrofon xatosi: " + e);
+        if (e != 6 && e != 7) view.setText("Microphone error: " + e);
         later();
     }
     public void onReadyForSpeech(Bundle b) {}
