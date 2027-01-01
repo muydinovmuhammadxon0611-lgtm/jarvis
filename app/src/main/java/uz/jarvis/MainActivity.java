@@ -30,6 +30,10 @@ public class MainActivity extends Activity implements RecognitionListener {
         view.setGravity(Gravity.CENTER);
         view.setText("Say \"Jarvis\"");
         setContentView(view);
+        view.setOnClickListener(v -> {
+            awakeUntil = SystemClock.elapsedRealtime() + 10000;
+            view.setText("Listening...");
+        });
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         rec = SpeechRecognizer.createSpeechRecognizer(this);
         rec.setRecognitionListener(this);
@@ -60,6 +64,7 @@ public class MainActivity extends Activity implements RecognitionListener {
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US");
+        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
         rec.startListening(i);
     }
 
@@ -119,7 +124,14 @@ public class MainActivity extends Activity implements RecognitionListener {
     public void onResults(Bundle b) {
         ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
         if (r == null || r.isEmpty()) { later(); return; }
-        run(r.get(0).toLowerCase(Locale.US));
+        String best = r.get(0).toLowerCase(Locale.US);
+        for (String x : r) {
+            String s = x.toLowerCase(Locale.US)
+                    .replaceAll("\\b(travis|jervis|service)\\b", "jarvis");
+            if (s.contains("jarvis")) { best = s; break; }
+        }
+        view.setText(best);
+        run(best);
     }
     public void onError(int e) {
         if (e != 6 && e != 7) view.setText("Microphone error: " + e);
