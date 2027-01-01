@@ -48,7 +48,8 @@ public class MainActivity extends Activity implements RecognitionListener {
             public void onDone(String id) { done(); }
             public void onError(String id) { done(); }
         });
-        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 1);
+        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO,
+                Manifest.permission.READ_CONTACTS}, 1);
     }
 
     void done() { speaking = false; later(); }
@@ -105,6 +106,7 @@ public class MainActivity extends Activity implements RecognitionListener {
         String c = s.replace("jarvis", "").trim();
         if (c.isEmpty()) { awakeUntil = now + 10000; say("Yes, boss"); return; }
         awakeUntil = 0;
+        if (Actions.handle(this, c)) { later(); return; }
         String digits = c.replaceAll("[^0-9+]", "");
                 Intent found = c.startsWith("open ") ? Apps.find(this, c.substring(5)) : null;
         if (found != null) open(found, c.substring(5));
