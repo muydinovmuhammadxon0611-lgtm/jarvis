@@ -25,7 +25,7 @@ public class MainActivity extends Activity implements RecognitionListener {
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        view.new JarvisView(this);
+        view = new JarvisView(this);
         view.setTextSize(26);
         view.setGravity(Gravity.CENTER);
         view.setText("Say \"Jarvis\"");
