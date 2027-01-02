@@ -112,7 +112,8 @@ public class MainActivity extends Activity implements RecognitionListener {
         String c = s.replace("jarvis", "").trim();
         if (c.isEmpty()) { awakeUntil = now + 10000; say("Yes, boss"); return; }
         awakeUntil = 0;
-                if (Custom.handle(this, c)) { later(); return; }
+        if (Control.fromApp(this, c)) { later(); return; }
+        if (Custom.handle(this, c)) { later(); return; }
         if (c.contains("background")) { background(!c.contains("off")); later(); return; }
         if (Actions.handle(this, c)) { later(); return; }
         if (Extra.handle(this, c)) { later(); return; }
