@@ -16,7 +16,11 @@ public class WakeService extends Service implements RecognitionListener {
     final GradientDrawable circle = new GradientDrawable();
 
     @Override public int onStartCommand(Intent i, int flags, int id) {
-        if (i == null || "stop".equals(i.getAction())) { stopSelf(); return START_NOT_STICKY; }
+        if (i == null || "stop".equals(i.getAction())) {
+            if (i != null) Prefs.get(this).edit().putBoolean("bubble", false).apply();
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         getSystemService(NotificationManager.class).createNotificationChannel(
                 new NotificationChannel("wake", "Jarvis", NotificationManager.IMPORTANCE_LOW));
         PendingIntent stop = PendingIntent.getService(this, 0,

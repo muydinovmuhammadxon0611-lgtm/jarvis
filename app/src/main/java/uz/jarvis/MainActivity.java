@@ -179,7 +179,16 @@ public class MainActivity extends Activity implements RecognitionListener {
         later();
     }
 
+    @Override protected void onPostResume() {
+        super.onPostResume();
+        if (!(this instanceof RunActivity) && Prefs.get(this).getBoolean("bubble", true)
+                && android.provider.Settings.canDrawOverlays(this)
+                && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == 0)
+            startForegroundService(new Intent(this, WakeService.class));
+    }
+
     void background(boolean on) {
+        Prefs.get(this).edit().putBoolean("bubble", on).apply();
         Intent service = new Intent(this, WakeService.class);
         if (!on) { stopService(service); say("Background listening off"); }
         else if (!android.provider.Settings.canDrawOverlays(this)) {
