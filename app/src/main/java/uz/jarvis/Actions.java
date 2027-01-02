@@ -17,7 +17,30 @@ public class Actions {
         return "";
     }
 
+    // tasdiq kutayotgan xabar
+    static String waiting;
+    static long until;
+
     static boolean handle(MainActivity a, String c) {
+        if (waiting != null) {
+            String message = waiting;
+            waiting = null;
+            if (android.os.SystemClock.elapsedRealtime() < until) {
+                if (c.matches("(yes|yeah|yep|ok|okay|send|send it|confirm)( please)?")) {
+                    send(a, message);
+                    return true;
+                }
+                if (c.matches("(no|nope|cancel|stop)( thanks)?")) {
+                    a.say("Cancelled");
+                    return true;
+                }
+            }
+        }
+        String sum = Calc.answer(c);
+        if (sum != null) {
+            a.say(sum);
+            return true;
+        }
         if (c.startsWith("youtube ")) {
             search(a, "youtube", c.substring(8));
             return true;
@@ -28,7 +51,7 @@ public class Actions {
             return true;
         }
         if (c.matches("(text|message|send) .*")) {
-            send(a, c);
+            ask(a, c);
             return true;
         }
         if (c.startsWith("call ") && !c.matches(".*[0-9]{3}.*")) {
@@ -39,10 +62,23 @@ public class Actions {
     }
 
     // "text mom hello from instagram"
-    static void send(MainActivity a, String c) {
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+    static final java.util.regex.Pattern MESSAGE = java.util.regex.Pattern.compile(
                 "(text|message|send) (?:my )?(\\S+) (.+?)(?: (?:from|on|via|in) "
-                + "(instagram|telegram|whatsapp|what's app|sms|messages))?").matcher(c);
+                + "(instagram|telegram|whatsapp|what's app|sms|messages))?");
+
+    static void ask(MainActivity a, String c) {
+        java.util.regex.Matcher m = MESSAGE.matcher(c);
+        if (!m.matches()) { send(a, c); return; }
+        String app = m.group(4);
+        if (app == null) app = m.group(1).equals("message") ? "telegram" : "sms";
+        waiting = c;
+        until = android.os.SystemClock.elapsedRealtime() + 60000;
+        a.awakeUntil = android.os.SystemClock.elapsedRealtime() + 20000;
+        a.say("Send " + m.group(3) + " to " + m.group(2) + " on " + app + "? Say yes or no");
+    }
+
+    static void send(MainActivity a, String c) {
+        java.util.regex.Matcher m = MESSAGE.matcher(c);
         if (!m.matches()) { a.say("Say text, a name, the message, then from which app"); return; }
         String who = m.group(2), text = m.group(3), app = m.group(4);
         if (app == null) app = m.group(1).equals("message") ? "telegram" : "sms";
