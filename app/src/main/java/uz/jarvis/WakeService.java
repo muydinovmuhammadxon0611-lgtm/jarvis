@@ -35,12 +35,9 @@ public class WakeService extends Service implements RecognitionListener {
     }
 
     void show() {
-        int size = (int) (56 * getResources().getDisplayMetrics().density);
-        circle.setShape(GradientDrawable.OVAL);
+        int size = (int) (68 * getResources().getDisplayMetrics().density);
         circle.setColor(0xEEFF7A1A);
-        circle.setStroke(6, 0xFFFFD2A0);
-        bubble = new View(this);
-        bubble.setBackground(circle);
+        bubble = new Orb(this, circle);
         WindowManager wm = getSystemService(WindowManager.class);
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(size, size,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -99,8 +96,4 @@ public class WakeService extends Service implements RecognitionListener {
     public void onEvent(int t, Bundle b) {}
 
     @Override public IBinder onBind(Intent i) { return null; }
-    @Override public void onDestroy() {
-        if (bubble != null) getSystemService(WindowManager.class).removeView(bubble);
-        if (rec != null) rec.destroy();
-    }
-}
+    @Overri
