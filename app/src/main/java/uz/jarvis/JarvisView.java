@@ -6,7 +6,7 @@ import android.os.SystemClock;
 import android.widget.TextView;
 
 public class JarvisView extends TextView {
-    static final int N = 3000;
+    static final int N = 7000;
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final float[] back = new float[N * 2], front = new float[N * 2];
     float energy;
