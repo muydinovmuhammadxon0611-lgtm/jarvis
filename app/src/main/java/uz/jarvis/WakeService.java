@@ -35,7 +35,7 @@ public class WakeService extends Service implements RecognitionListener {
     }
 
     void show() {
-        int size = (int) (68 * getResources().getDisplayMetrics().density);
+        int size = (int) (Prefs.DP[Prefs.get(this).getInt("size", 1)] * getResources().getDisplayMetrics().density);
         circle.setColor(0xEEFF7A1A);
         bubble = new Orb(this, circle);
         WindowManager wm = getSystemService(WindowManager.class);
@@ -78,7 +78,7 @@ public class WakeService extends Service implements RecognitionListener {
         if (r == null || r.isEmpty()) return;
         String c = r.get(0).toLowerCase(Locale.US).replace("jarvis", "").trim();
         if (c.isEmpty()) return;
-        Toast.makeText(this, c, Toast.LENGTH_SHORT).show();
+        Card.show(this, c);
         if (Control.on != null && Control.knows(c)) Control.on.act(c);
         else startActivity(new Intent(this, RunActivity.class).putExtra("cmd", "jarvis " + c)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP));

@@ -14,6 +14,11 @@ public class RunActivity extends MainActivity {
 
     @Override void listen() {}
 
+    @Override void say(String text) {
+        Card.show(this, text);
+        super.say(text);
+    }
+
     @Override void done() {
         speaking = false;
         handler.removeCallbacks(bye);

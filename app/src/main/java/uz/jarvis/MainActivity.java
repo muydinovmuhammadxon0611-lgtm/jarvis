@@ -47,6 +47,8 @@ public class MainActivity extends Activity implements RecognitionListener {
         android.widget.FrameLayout root = new android.widget.FrameLayout(this);
         root.addView(view);
         root.addView(input, new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        root.addView(button("\u27A4", 0xFFE8692A, v -> typed()), place(Gravity.BOTTOM | Gravity.END, 40, 62));
+        root.addView(button("\u2699", 0xFF26211E, v -> Prefs.open(this)), place(Gravity.TOP | Gravity.END, 40, 60));
         setContentView(root);
         view.setFocusableInTouchMode(true);
         view.requestFocus();
@@ -76,6 +78,27 @@ public class MainActivity extends Activity implements RecognitionListener {
                 Manifest.permission.READ_CONTACTS}, 1);
     }
 
+    TextView button(String icon, int color, View.OnClickListener click) {
+        TextView t = new TextView(this);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        g.setColor(color);
+        t.setBackground(g);
+        t.setText(icon);
+        t.setTextSize(20);
+        t.setTextColor(0xFFFFFFFF);
+        t.setGravity(Gravity.CENTER);
+        t.setOnClickListener(click);
+        return t;
+    }
+
+    android.widget.FrameLayout.LayoutParams place(int gravity, int side, int edge) {
+        int s = (int) (48 * getResources().getDisplayMetrics().density);
+        android.widget.FrameLayout.LayoutParams p = new android.widget.FrameLayout.LayoutParams(s, s, gravity);
+        p.setMargins(side, edge, side, edge);
+        return p;
+    }
+
     void done() { speaking = false; later(); }
     void later() {
         handler.removeCallbacks(listen);
@@ -94,6 +117,7 @@ public class MainActivity extends Activity implements RecognitionListener {
     }
 
     void say(String text) {
+        text = text.replace("boss", Prefs.get(this).getString("name", "boss"));
         view.setTextSize(text.startsWith("It is ") ? 60 : 26);
         view.setText(text);
         if (quiet) { later(); return; }
