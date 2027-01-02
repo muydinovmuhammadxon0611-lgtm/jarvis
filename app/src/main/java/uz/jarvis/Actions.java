@@ -51,7 +51,7 @@ public class Actions {
             return true;
         }
         if (c.matches("(text|message|send) .*")) {
-            ask(a, c);
+            send(a, c);
             return true;
         }
         if (c.startsWith("call ") && !c.matches(".*[0-9]{3}.*")) {
