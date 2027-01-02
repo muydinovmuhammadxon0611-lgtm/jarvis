@@ -8,15 +8,9 @@ import android.provider.ContactsContract.CommonDataKinds.Phone;
 import java.util.Locale;
 
 public class Actions {
-    // Aytadigan so'z -> telefon kontaktidagi nom
-    static final String[][] CONTACTS = {
-        {"mom", "Oyim"},
-        {"dad", "Dadam"},
-    };
-    // Aytadigan so'z -> Telegram username (@ belgisisiz)
-    static final String[][] TELEGRAM = {
-        {"azamjon", ""},
-    };
+    // Kontaktlar telefondan o'qiladi, bu yerga yozish shart emas
+    static final String[][] CONTACTS = {};
+    static final String[][] TELEGRAM = {};
 
     static String alias(String[][] list, String word) {
         for (String[] p : list) if (p[0].equals(word)) return p[1];
@@ -107,15 +101,18 @@ public class Actions {
     }
 
     static void telegram(MainActivity a, String who, String text) {
-        String user = alias(TELEGRAM, who);
-        Intent i;
-        if (user.isEmpty()) {
-            i = new Intent(Intent.ACTION_SEND).setType("text/plain")
-                    .putExtra(Intent.EXTRA_TEXT, text);
+        String user = alias(TELEGRAM, who), target;
+        if (!user.isEmpty()) {
+            target = "domain=" + user;
         } else {
-            i = new Intent(Intent.ACTION_VIEW, Uri.parse(
-                    "tg://resolve?domain=" + user + "&text=" + Uri.encode(text)));
+            String number = number(a, who);
+            if (number == null) return;
+            String digits = number.replaceAll("[^0-9]", "");
+            if (digits.length() == 9) digits = "998" + digits;
+            target = "phone=" + digits;
         }
+        Intent i = new Intent(Intent.ACTION_VIEW,
+                Uri.parse("tg://resolve?" + target + "&text=" + Uri.encode(text)));
         a.open(i.setPackage("org.telegram.messenger"), "Telegram");
     }
 }
