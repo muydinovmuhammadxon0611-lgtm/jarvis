@@ -96,4 +96,8 @@ public class WakeService extends Service implements RecognitionListener {
     public void onEvent(int t, Bundle b) {}
 
     @Override public IBinder onBind(Intent i) { return null; }
-    @Overri
+    @Override public void onDestroy() {
+        if (bubble != null) getSystemService(WindowManager.class).removeView(bubble);
+        if (rec != null) rec.destroy();
+    }
+}
