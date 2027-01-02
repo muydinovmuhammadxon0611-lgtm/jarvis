@@ -8,7 +8,7 @@ import java.net.*;
 import org.json.*;
 
 public class Brain {
-    static final String MODEL = "gemini-flash-latest";
+    static final String MODEL = "gemini-flash-lite-latest";
 
     static JSONArray history = new JSONArray();
 
@@ -47,7 +47,7 @@ public class Brain {
 
     static String request(String key, String question) throws Exception {
         JSONObject part = new JSONObject().put("text",
-                                "Answer in plain English, two short sentences at most. " + question);
+                "Answer in plain English in one short sentence. " + question);
         while (history.length() >= 8) history.remove(0);
         JSONArray talk = new JSONArray(history.toString()).put(
                 new JSONObject().put("role", "user").put("parts", new JSONArray().put(part)));
