@@ -10,6 +10,8 @@ import org.json.*;
 public class Brain {
     static final String MODEL = "gemini-flash-latest";
 
+    static JSONArray history = new JSONArray();
+
     static void askKey(MainActivity a) {
         EditText field = new EditText(a);
         field.setSingleLine(true);
@@ -46,8 +48,10 @@ public class Brain {
     static String request(String key, String question) throws Exception {
         JSONObject part = new JSONObject().put("text",
                                 "Answer in plain English, two short sentences at most. " + question);
-        JSONObject body = new JSONObject().put("contents", new JSONArray().put(
-                new JSONObject().put("parts", new JSONArray().put(part))));
+        while (history.length() >= 8) history.remove(0);
+        JSONArray talk = new JSONArray(history.toString()).put(
+                new JSONObject().put("role", "user").put("parts", new JSONArray().put(part)));
+        JSONObject body = new JSONObject().put("contents", talk);
         HttpURLConnection h = (HttpURLConnection) new URL(
                 "https://generativelanguage.googleapis.com/v1beta/models/"
                         + MODEL + ":generateContent").openConnection();
@@ -65,8 +69,13 @@ public class Brain {
                 new InputStreamReader(h.getInputStream(), "UTF-8"))) {
             for (String line; (line = in.readLine()) != null; ) s.append(line);
         }
-        return new JSONObject(s.toString()).getJSONArray("candidates").getJSONObject(0)
+        String answer = new JSONObject(s.toString()).getJSONArray("candidates").getJSONObject(0)
                 .getJSONObject("content").getJSONArray("parts").getJSONObject(0)
                 .getString("text").replace("*", "");
+        history.put(new JSONObject().put("role", "user").put("parts",
+                new JSONArray().put(new JSONObject().put("text", question))));
+        history.put(new JSONObject().put("role", "model").put("parts",
+                new JSONArray().put(new JSONObject().put("text", answer))));
+        return answer;
     }
 }

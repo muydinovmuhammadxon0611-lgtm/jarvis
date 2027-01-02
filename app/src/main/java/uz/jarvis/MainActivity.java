@@ -22,9 +22,12 @@ public class MainActivity extends Activity implements RecognitionListener {
     Runnable listen = this::listen;
     boolean active, speaking;
     long awakeUntil;
+    static boolean visible;
+    String pending;
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
+        pending = getIntent().getStringExtra("cmd");
         view = new JarvisView(this);
         view.setTextSize(26);
         view.setGravity(Gravity.CENTER);
@@ -41,7 +44,8 @@ public class MainActivity extends Activity implements RecognitionListener {
         tts = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS) {
                 tts.setLanguage(Locale.US);
-                say("Jarvis is ready");
+                if (pending != null) run(pending); else say("Jarvis is ready");
+                pending = null;
             } else view.setText("Voice engine not found");
         });
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
@@ -71,6 +75,7 @@ public class MainActivity extends Activity implements RecognitionListener {
     }
 
     void say(String text) {
+        view.setTextSize(text.startsWith("It is ") ? 60 : 26);
         view.setText(text);
         speaking = true;
         rec.cancel();
@@ -107,6 +112,7 @@ public class MainActivity extends Activity implements RecognitionListener {
         String c = s.replace("jarvis", "").trim();
         if (c.isEmpty()) { awakeUntil = now + 10000; say("Yes, boss"); return; }
         awakeUntil = 0;
+        if (c.contains("background")) { background(!c.contains("off")); later(); return; }
         if (Actions.handle(this, c)) { later(); return; }
         if (Extra.handle(this, c)) { later(); return; }
         String digits = c.replaceAll("[^0-9+]", "");
@@ -125,6 +131,27 @@ public class MainActivity extends Activity implements RecognitionListener {
             open(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + digits)), "dialer");
         else Brain.ask(this, c);
         later();
+    }
+
+    void background(boolean on) {
+        Intent service = new Intent(this, WakeService.class);
+        if (!on) { stopService(service); say("Background listening off"); }
+        else if (!android.provider.Settings.canDrawOverlays(this)) {
+            say("Allow display over other apps, then ask again");
+            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:" + getPackageName())));
+        } else {
+            if (Build.VERSION.SDK_INT >= 33)
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2);
+            startForegroundService(service);
+            say("Background listening on");
+        }
+    }
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        String cmd = i.getStringExtra("cmd");
+        if (cmd != null) run(cmd);
     }
 
     public void onResults(Bundle b) {
@@ -151,10 +178,11 @@ public class MainActivity extends Activity implements RecognitionListener {
     public void onPartialResults(Bundle b) {}
     public void onEvent(int t, Bundle b) {}
 
-    @Override protected void onResume() { super.onResume(); active = true; later(); }
+    @Override protected void onResume() { super.onResume(); active = true; visible = true; later(); }
     @Override protected void onPause() {
         super.onPause();
         active = false;
+        visible = false;
         handler.removeCallbacks(listen);
         rec.cancel();
     }
