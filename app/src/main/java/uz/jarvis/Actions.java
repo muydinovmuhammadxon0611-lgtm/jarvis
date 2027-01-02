@@ -27,23 +27,40 @@ public class Actions {
             search(a, part[0], part[1]);
             return true;
         }
-        if (c.startsWith("text ")) {
-            String[] part = c.substring(5).split(" ", 2);
-            if (part.length < 2) a.say("Say text, a name, then the message");
-            else sms(a, part[0], part[1]);
+        if (c.matches("(text|message|send) .*")) {
+            send(a, c);
             return true;
         }
         if (c.startsWith("call ") && !c.matches(".*[0-9]{3}.*")) {
             call(a, c.substring(5).replace("my ", "").trim());
             return true;
         }
-        if (c.startsWith("message ")) {
-            String[] part = c.substring(8).split(" ", 2);
-            if (part.length < 2) a.say("Say message, a name, then the text");
-            else telegram(a, part[0], part[1]);
-            return true;
-        }
         return false;
+    }
+
+    // "text mom hello from instagram"
+    static void send(MainActivity a, String c) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                "(text|message|send) (?:my )?(\\S+) (.+?)(?: (?:from|on|via|in) "
+                + "(instagram|telegram|whatsapp|what's app|sms|messages))?").matcher(c);
+        if (!m.matches()) { a.say("Say text, a name, the message, then from which app"); return; }
+        String who = m.group(2), text = m.group(3), app = m.group(4);
+        if (app == null) app = m.group(1).equals("message") ? "telegram" : "sms";
+        if (app.equals("telegram")) telegram(a, who, text);
+        else if (app.equals("instagram"))
+            a.open(share(text).setPackage("com.instagram.android"), "Instagram. Choose the chat");
+        else if (app.startsWith("what")) {
+            String number = number(a, who);
+            if (number == null) return;
+            String digits = number.replaceAll("[^0-9]", "");
+            if (digits.length() == 9) digits = "998" + digits;
+            a.open(new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + digits + "?text="
+                    + Uri.encode(text))).setPackage("com.whatsapp"), "WhatsApp");
+        } else sms(a, who, text);
+    }
+
+    static Intent share(String text) {
+        return new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
     }
 
     static void search(MainActivity a, String app, String text) {
