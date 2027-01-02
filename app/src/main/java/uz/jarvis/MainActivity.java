@@ -158,14 +158,14 @@ public class MainActivity extends Activity implements RecognitionListener {
         awakeUntil = 0;
         if (Control.fromApp(this, c)) { later(); return; }
         if (Custom.handle(this, c)) { later(); return; }
-        if (c.contains("background")) { background(!c.contains("off")); later(); return; }
+        if (c.matches("(turn )?(on |off )?background( listening)?( on| off)?")) { background(!c.contains("off")); later(); return; }
         if (Actions.handle(this, c)) { later(); return; }
         if (Extra.handle(this, c)) { later(); return; }
         String digits = c.replaceAll("[^0-9+]", "");
         Intent found = c.startsWith("open ") ? Apps.find(this, c.substring(5)) : null;
         if (found != null) open(found, c.substring(5));
-        else if (c.contains("hello")) say("Hello, boss. How can I help?");
-        else if (c.contains("time")) say("It is " +
+        else if (c.matches("(hello|hi)( there)?")) say("Hello, boss. How can I help?");
+        else if (c.matches("(what('s| is)? )?(the )?(current )?time( is it)?( now)?|what time( is it)?( now)?")) say("It is " +
                 new SimpleDateFormat("h:mm a", Locale.US).format(new Date()));
         else if (c.contains("flashlight") || c.contains("torch")) torch(!c.contains("off"));
         else if (c.contains("youtube")) app("com.google.android.youtube", "YouTube");
