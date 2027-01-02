@@ -24,6 +24,8 @@ public class MainActivity extends Activity implements RecognitionListener {
     long awakeUntil;
     static boolean visible;
     String pending;
+    android.widget.EditText input;
+    boolean quiet;
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -32,8 +34,25 @@ public class MainActivity extends Activity implements RecognitionListener {
         view.setTextSize(26);
         view.setGravity(Gravity.CENTER);
         view.setText("Say \"Jarvis\"");
-        setContentView(view);
+        input = new android.widget.EditText(this);
+        input.setHint("Type a command");
+        input.setSingleLine(true);
+        input.setTextColor(0xFFFFF0E0);
+        input.setHintTextColor(0xFFB98A66);
+        input.setBackgroundColor(0xFF1A0E07);
+        input.setPadding(40, 36, 40, 36);
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
+        input.setOnFocusChangeListener((v, focus) -> { if (focus) rec.cancel(); else later(); });
+        input.setOnEditorActionListener((v, action, event) -> { typed(); return true; });
+        android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        root.addView(view);
+        root.addView(input, new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        setContentView(root);
+        view.setFocusableInTouchMode(true);
+        view.requestFocus();
         view.setOnClickListener(v -> {
+            quiet = false;
+            closeKeyboard();
             awakeUntil = SystemClock.elapsedRealtime() + 10000;
             view.setText("Listening...");
         });
@@ -64,7 +83,7 @@ public class MainActivity extends Activity implements RecognitionListener {
     }
 
     void listen() {
-        if (!active || speaking
+        if (!active || speaking || input.hasFocus()
                 || checkSelfPermission(Manifest.permission.RECORD_AUDIO) != 0) return;
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
@@ -77,6 +96,7 @@ public class MainActivity extends Activity implements RecognitionListener {
     void say(String text) {
         view.setTextSize(text.startsWith("It is ") ? 60 : 26);
         view.setText(text);
+        if (quiet) { later(); return; }
         speaking = true;
         rec.cancel();
         if (tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "j") != TextToSpeech.SUCCESS) {
@@ -153,10 +173,28 @@ public class MainActivity extends Activity implements RecognitionListener {
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         String cmd = i.getStringExtra("cmd");
-        if (cmd != null) run(cmd);
+        if (cmd != null) { quiet = false; run(cmd); }
+    }
+
+    void closeKeyboard() {
+        getSystemService(android.view.inputmethod.InputMethodManager.class)
+                .hideSoftInputFromWindow(input.getWindowToken(), 0);
+        view.requestFocus();
+    }
+
+    void typed() {
+        String text = input.getText().toString().trim().toLowerCase(Locale.US);
+        if (text.isEmpty()) return;
+        input.setText("");
+        closeKeyboard();
+        quiet = true;
+        awakeUntil = SystemClock.elapsedRealtime() + 10000;
+        view.setText(text);
+        run(text);
     }
 
     public void onResults(Bundle b) {
+        quiet = false;
         ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
         if (r == null || r.isEmpty()) { later(); return; }
         String best = r.get(0).toLowerCase(Locale.US);
