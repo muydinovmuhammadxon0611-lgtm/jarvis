@@ -40,8 +40,7 @@ public class MainActivity extends Activity implements RecognitionListener {
         rec.setRecognitionListener(this);
         tts = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS) {
-                if (tts.setLanguage(new Locale("uz", "UZ")) < 0)
-                    tts.setLanguage(new Locale("tr", "TR"));
+                tts.setLanguage(Locale.US);
                 say("Jarvis is ready");
             } else view.setText("Voice engine not found");
         });
@@ -66,13 +65,12 @@ public class MainActivity extends Activity implements RecognitionListener {
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "uz-UZ");
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US");
         i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
         rec.startListening(i);
     }
 
     void say(String text) {
-        text = Uzbek.reply(text);
         view.setText(text);
         speaking = true;
         rec.cancel();
@@ -109,14 +107,13 @@ public class MainActivity extends Activity implements RecognitionListener {
         String c = s.replace("jarvis", "").trim();
         if (c.isEmpty()) { awakeUntil = now + 10000; say("Yes, boss"); return; }
         awakeUntil = 0;
-        c = Uzbek.command(c);
         if (Actions.handle(this, c)) { later(); return; }
         String digits = c.replaceAll("[^0-9+]", "");
-                Intent found = c.startsWith("open ") ? Apps.find(this, c.substring(5)) : null;
+        Intent found = c.startsWith("open ") ? Apps.find(this, c.substring(5)) : null;
         if (found != null) open(found, c.substring(5));
         else if (c.contains("hello")) say("Hello, boss. How can I help?");
         else if (c.contains("time")) say("It is " +
-                new SimpleDateFormat("HH:mm", Locale.US).format(new Date()));
+                new SimpleDateFormat("h:mm a", Locale.US).format(new Date()));
         else if (c.contains("flashlight") || c.contains("torch")) torch(!c.contains("off"));
         else if (c.contains("youtube")) app("com.google.android.youtube", "YouTube");
         else if (c.contains("telegram")) app("org.telegram.messenger", "Telegram");
