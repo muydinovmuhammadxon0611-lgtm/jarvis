@@ -108,6 +108,7 @@ public class MainActivity extends Activity implements RecognitionListener {
         if (c.isEmpty()) { awakeUntil = now + 10000; say("Yes, boss"); return; }
         awakeUntil = 0;
         if (Actions.handle(this, c)) { later(); return; }
+        if (Extra.handle(this, c)) { later(); return; }
         String digits = c.replaceAll("[^0-9+]", "");
         Intent found = c.startsWith("open ") ? Apps.find(this, c.substring(5)) : null;
         if (found != null) open(found, c.substring(5));
