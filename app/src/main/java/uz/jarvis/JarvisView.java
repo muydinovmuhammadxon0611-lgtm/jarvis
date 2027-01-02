@@ -2,19 +2,42 @@ package uz.jarvis;
 
 import android.content.Context;
 import android.graphics.*;
+import android.graphics.drawable.GradientDrawable;
 import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 
 public class JarvisView extends TextView {
-    static final int N = 7000;
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-    final float[] back = new float[N * 2], front = new float[N * 2];
+    final Path path = new Path();
     float energy;
 
     public JarvisView(Context c) {
         super(c);
-        setTextColor(0xFFFFF0E0);
-        setShadowLayer(12, 0, 0, Color.BLACK);
+        setTextColor(0xFFF5EFE8);
+        setLineSpacing(8, 1.1f);
+    }
+
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        View input = ((ViewGroup) getParent()).getChildAt(1);
+        if (input == null) return;
+        GradientDrawable pill = new GradientDrawable();
+        pill.setColor(0xFF26211E);
+        pill.setCornerRadius(100);
+        pill.setStroke(2, 0xFF453B34);
+        input.setBackground(pill);
+        input.setPadding(56, 40, 56, 40);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) input.getLayoutParams();
+        lp.setMargins(40, 0, 40, 60);
+        input.setLayoutParams(lp);
+    }
+
+    @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        super.onSizeChanged(w, h, oldW, oldH);
+        setPadding(80, (int) (h * 0.52f), 80, (int) (h * 0.14f));
     }
 
     @Override protected void onTextChanged(CharSequence s, int a, int b, int c) {
@@ -23,48 +46,41 @@ public class JarvisView extends TextView {
     }
 
     @Override protected void onDraw(Canvas canvas) {
-        canvas.drawColor(Color.BLACK);
         float t = SystemClock.uptimeMillis() / 1000f;
-        float cx = getWidth() / 2f, cy = getHeight() / 2f;
-        float r = getWidth() * 0.33f * (1 + 0.03f * (float) Math.sin(t * 1.5));
-        int nb = 0, nf = 0;
-        for (int i = 0; i < N; i++) {
-            double y = 1 - 2 * (i + 0.5) / N;
-            double q = Math.sqrt(1 - y * y);
-            double a = i * 2.39996 + t * 0.25;
-            double x = Math.cos(a) * q, z = Math.sin(a) * q;
-            double k = r * (1 + (0.05 + 0.12 * energy)
-                    * Math.sin(5 * x + 2 * t) * Math.sin(5 * y + 1.6 * t));
-            float px = cx + (float) (x * k), py = cy + (float) (y * k);
-            if (z < 0) { back[nb++] = px; back[nb++] = py; }
-            else { front[nf++] = px; front[nf++] = py; }
-        }
-        p.setStyle(Paint.Style.STROKE);
-        p.setStrokeCap(Paint.Cap.ROUND);
-        p.setStrokeWidth(3);
-        p.setColor(0x77C8501E);
-        canvas.drawPoints(back, 0, nb, p);
-        p.setStrokeWidth(5);
-        p.setColor(0xEEFF8A2A);
-        canvas.drawPoints(front, 0, nf, p);
+        float w = getWidth(), h = getHeight();
+        float cx = w / 2, cy = h * 0.32f;
+        float r = Math.min(w * 0.24f, h * 0.17f) * (1 + 0.03f * (float) Math.sin(t * 1.6));
 
-        p.setColor(0xBBFF7A1A);
-        p.setStrokeWidth(4);
-        for (int i = 0; i < 3; i++) {
-            float rr = r * (1.18f + i * 0.08f);
-            float start = (t * (i == 1 ? -35 : 20) + i * 120) % 360;
-            RectF box = new RectF(cx - rr, cy - rr, cx + rr, cy + rr);
-            canvas.drawArc(box, start, 100, false, p);
-            canvas.drawArc(box, start + 180, 60, false, p);
+        canvas.drawColor(0xFF171412);
+        p.setStyle(Paint.Style.FILL);
+        p.setShader(new RadialGradient(cx, cy, r * 2.4f, 0x55FF7A30, 0, Shader.TileMode.CLAMP));
+        canvas.drawCircle(cx, cy, r * 2.4f, p);
+
+        int[] colors = {0x66FF5A36, 0x88FF8A3D, 0xEEFFB067};
+        for (int layer = 0; layer < 3; layer++) {
+            path.reset();
+            for (int i = 0; i <= 90; i++) {
+                double a = i * Math.PI / 45;
+                double wave = Math.sin(3 * a + t * (1.3 + layer * 0.4) + layer * 2)
+                        + 0.5 * Math.sin(5 * a - t * 1.7);
+                float k = (float) (r * (1 - layer * 0.12) * (1 + (0.04 + 0.09 * energy) * wave));
+                float x = cx + k * (float) Math.cos(a), y = cy + k * (float) Math.sin(a);
+                if (i == 0) path.moveTo(x, y); else path.lineTo(x, y);
+            }
+            path.close();
+            p.setShader(new LinearGradient(cx - r, cy - r, cx + r, cy + r,
+                    colors[layer], 0xCCD9482B, Shader.TileMode.CLAMP));
+            canvas.drawPath(path, p);
         }
-        for (int i = 0; i < 72; i++) {
-            double a = i * Math.PI / 36;
-            float len = r * (0.04f + 0.1f * energy * (float) Math.abs(Math.sin(i * 1.7 + t * 8)));
-            float in = r * 1.42f;
-            canvas.drawLine(cx + in * (float) Math.cos(a), cy + in * (float) Math.sin(a),
-                    cx + (in + len) * (float) Math.cos(a), cy + (in + len) * (float) Math.sin(a), p);
-        }
-        energy *= 0.97f;
+
+        p.setShader(null);
+        p.setColor(0xFFF5EFE8);
+        p.setTextAlign(Paint.Align.CENTER);
+        p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        p.setTextSize(w * 0.055f);
+        canvas.drawText("Jarvis", cx, h * 0.07f, p);
+
+        energy *= 0.96f;
         super.onDraw(canvas);
         postInvalidateOnAnimation();
     }
