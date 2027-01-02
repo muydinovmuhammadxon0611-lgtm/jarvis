@@ -80,7 +80,7 @@ public class WakeService extends Service implements RecognitionListener {
         if (c.isEmpty()) return;
         Toast.makeText(this, c, Toast.LENGTH_SHORT).show();
         if (Control.on != null && Control.knows(c)) Control.on.act(c);
-        else startActivity(new Intent(this, MainActivity.class).putExtra("cmd", "jarvis " + c)
+        else startActivity(new Intent(this, RunActivity.class).putExtra("cmd", "jarvis " + c)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
     public void onError(int e) {
