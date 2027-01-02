@@ -27,7 +27,8 @@ public class Orb extends View {
         canvas.drawCircle(c, c, c * (0.94f + 0.06f * pulse), p);
 
         p.setShader(new LinearGradient(c - r, c - r, c + r, c + r,
-                hearing ? 0xFFFF6A88 : 0xFFFFC27A, hearing ? 0xFFB3261E : 0xFFD9482B,
+                hearing ? 0xFFFF6A88 : Prefs.SHADES[Prefs.get(getContext()).getInt("color", 0)][0],
+                hearing ? 0xFFB3261E : Prefs.SHADES[Prefs.get(getContext()).getInt("color", 0)][1],
                 Shader.TileMode.CLAMP));
         canvas.drawCircle(c, c, r, p);
 

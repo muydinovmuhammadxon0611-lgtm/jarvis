@@ -10,7 +10,13 @@ public class Custom {
     };
 
     static boolean handle(MainActivity a, String c) {
-        for (String[] row : COMMANDS) {
+        java.util.List<String[]> all = new java.util.ArrayList<>();
+        for (String line : Prefs.get(a).getString("commands", "").toLowerCase(java.util.Locale.US).split("\n")) {
+            String[] part = line.split("=", 2);
+            if (part.length == 2) all.add((part[0].trim() + ";" + part[1]).split("\\s*;\\s*"));
+        }
+        java.util.Collections.addAll(all, COMMANDS);
+        for (String[] row : all) {
             if (!c.equals(row[0])) continue;
             for (int i = 1; i < row.length; i++) {
                 String step = row[i];

@@ -31,7 +31,7 @@ public class JarvisView extends TextView {
         input.setBackground(pill);
         input.setPadding(56, 40, 56, 40);
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) input.getLayoutParams();
-        lp.setMargins(40, 0, 40, 60);
+        lp.setMargins(40, 0, (int) (48 * getResources().getDisplayMetrics().density) + 70, 60);
         input.setLayoutParams(lp);
     }
 
