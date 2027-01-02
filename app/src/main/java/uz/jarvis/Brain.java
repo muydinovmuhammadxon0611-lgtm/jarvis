@@ -45,7 +45,7 @@ public class Brain {
 
     static String request(String key, String question) throws Exception {
         JSONObject part = new JSONObject().put("text",
-                "Faqat o'zbek tilida, lotin yozuvida, ko'pi bilan ikkita qisqa gap bilan javob ber. " + question);
+                                "Answer in plain English, two short sentences at most. " + question);
         JSONObject body = new JSONObject().put("contents", new JSONArray().put(
                 new JSONObject().put("parts", new JSONArray().put(part))));
         HttpURLConnection h = (HttpURLConnection) new URL(
