@@ -66,17 +66,37 @@ public class WakeService extends Service implements RecognitionListener {
         wm.addView(bubble, p);
     }
 
+    boolean hearing;
+    final Handler timer = new Handler(Looper.getMainLooper());
+    final Runnable giveUp = this::reset;
+
+    // har safar yangi tinglovchi: eskisi qotib qolmaydi
+    void reset() {
+        timer.removeCallbacks(giveUp);
+        hearing = false;
+        if (rec != null) rec.destroy();
+        rec = SpeechRecognizer.createSpeechRecognizer(this);
+        rec.setRecognitionListener(this);
+        idle();
+    }
+
     void listen() {
+        boolean wasHearing = hearing;
+        reset();
+        if (wasHearing) return; // ikkinchi bosish: to'xtatish
+        hearing = true;
         circle.setColor(0xEEE02020);
-        rec.cancel();
         rec.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US"));
+        timer.postDelayed(giveUp, 12000);
     }
 
     void idle() { circle.setColor(0xEEFF7A1A); }
 
     public void onResults(Bundle b) {
+        timer.removeCallbacks(giveUp);
+        hearing = false;
         idle();
         ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
         if (r == null || r.isEmpty()) return;
@@ -88,7 +108,7 @@ public class WakeService extends Service implements RecognitionListener {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
     public void onError(int e) {
-        idle();
+        reset();
         Toast.makeText(this, "Try again (" + e + ")", Toast.LENGTH_SHORT).show();
     }
     public void onReadyForSpeech(Bundle b) {}
@@ -101,6 +121,7 @@ public class WakeService extends Service implements RecognitionListener {
 
     @Override public IBinder onBind(Intent i) { return null; }
     @Override public void onDestroy() {
+        timer.removeCallbacks(giveUp);
         if (bubble != null) getSystemService(WindowManager.class).removeView(bubble);
         if (rec != null) rec.destroy();
     }
