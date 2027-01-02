@@ -60,7 +60,7 @@ public class MainActivity extends Activity implements RecognitionListener {
     void done() { speaking = false; later(); }
     void later() {
         handler.removeCallbacks(listen);
-        handler.postDelayed(listen, 600);
+        handler.postDelayed(listen, 300);
     }
 
     void listen() {
